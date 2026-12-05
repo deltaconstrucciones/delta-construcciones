@@ -643,7 +643,7 @@ $("planWa").onclick = () => envWA("Hola Agustín! Quiero presupuesto para estos 
 renderPlanos();
 
 /* ===== Diseñá tu plano: a escala real, con ambientes que se arrastran ===== */
-const TIPOS = ["Living-comedor","Cocina","Dormitorio","Dormitorio principal","Baño","Lavadero","Garage","Galería","Escritorio","Vestidor"];
+const TIPOS = ["Living-comedor","Cocina","Dormitorio","Dormitorio principal","Baño","Pasillo","Lavadero","Garage","Galería","Escritorio","Vestidor"];
 const MODELOS = {
   "1 dormitorio": [["Living-comedor",4.5,4],["Cocina",3,3],["Dormitorio",3.5,3.2],["Baño",2,2.4]],
   "2 dormitorios": [["Living-comedor",5,4],["Cocina",3,3.5],["Dormitorio",3.5,3.5],["Dormitorio",3,3.5],["Baño",2.2,2.5],["Lavadero",2,2.5]],
@@ -657,11 +657,11 @@ function packDR() { let x = 1, y = 1, rh = 0; DR.forEach(r => { if (x + r.w > 13
 function setModelo(k) { modAct = k; selR = -1; DR = MODELOS[k].map(r => ({n: r[0], w: r[1], d: r[2], x: 0, y: 0})); packDR(); renderDS(); }
 function renderDS() {
   $("mods").innerHTML = Object.keys(MODELOS).map(k => `<button class="${k === modAct ? "on" : ""}" data-k="${k}">${k}</button>`).join("");
-  $("rooms").innerHTML = DR.length ? DR.map((r, i) => `<div class="rrow"><b>${r.n}</b><label>Ancho (m)<input type="number" min="1" max="12" step=".1" value="${r.w}" data-i="${i}" data-k="w"></label><label>Largo (m)<input type="number" min="1" max="12" step=".1" value="${r.d}" data-i="${i}" data-k="d"></label><span class="ar" id="ar${i}">${f1(r.w * r.d)} m²</span><button data-rot="${i}" aria-label="Girar ${r.n}" title="Girar">↻</button><button data-del="${i}" aria-label="Quitar ${r.n}">✕</button></div>`).join("") : '<p class="mini">Todavía no hay ambientes. Agregá el primero.</p>';
+  $("rooms").innerHTML = DR.length ? DR.map((r, i) => `<div class="rrow"><b>${r.n}</b><label>Ancho (m)<input type="number" min=".6" max="12" step=".1" value="${r.w}" data-i="${i}" data-k="w"></label><label>Largo (m)<input type="number" min=".6" max="12" step=".1" value="${r.d}" data-i="${i}" data-k="d"></label><span class="ar" id="ar${i}">${f1(r.w * r.d)} m²</span><button data-rot="${i}" aria-label="Girar ${r.n}" title="Girar">↻</button><button data-del="${i}" aria-label="Quitar ${r.n}">✕</button></div>`).join("") : '<p class="mini">Todavía no hay ambientes. Agregá el primero.</p>';
   drawDS();
 }
-const roomSVG = (r, i) => { const w = r.w * SC, h = r.d * SC, nm = w < 96 ? r.n.split(" ")[0] : r.n;
-  return `<g class="rm${i === selR ? " sel" : ""}" id="rm${i}" data-i="${i}" tabindex="0" role="button" aria-label="${r.n}, ${f1(r.w)} por ${f1(r.d)} metros" transform="translate(${r.x * SC},${r.y * SC})"><rect class="room" width="${w}" height="${h}"/><circle class="luz" cx="${w / 2}" cy="${h / 2}" r="${Math.min(w, h) * .6}" fill="url(#glc)"/><text class="t" x="${w / 2}" y="${h / 2 - 2}">${nm}</text><text class="t2" x="${w / 2}" y="${h / 2 + 13}">${f1(r.w)} × ${f1(r.d)} m</text></g>`; };
+const roomSVG = (r, i) => { const w = r.w * SC, h = r.d * SC, nm = w < 96 ? r.n.split(" ")[0] : r.n, ro = w < 70 && h >= w * 1.8 ? ` transform="rotate(-90 ${w / 2} ${h / 2})"` : "";
+  return `<g class="rm${i === selR ? " sel" : ""}" id="rm${i}" data-i="${i}" tabindex="0" role="button" aria-label="${r.n}, ${f1(r.w)} por ${f1(r.d)} metros" transform="translate(${r.x * SC},${r.y * SC})"><rect class="room" width="${w}" height="${h}"/><circle class="luz" cx="${w / 2}" cy="${h / 2}" r="${Math.min(w, h) * .6}" fill="url(#glc)"/><text class="t" x="${w / 2}" y="${h / 2 - 2}"${ro}>${nm}</text><text class="t2" x="${w / 2}" y="${h / 2 + 13}"${ro}>${f1(r.w)} × ${f1(r.d)} m</text></g>`; };
 function drawDS() {
   const W = WS.w * SC, H = WS.h * SC;
   $("dsPlano").innerHTML = `<svg viewBox="0 0 ${W} ${H}" class="pl dsv" role="group" aria-label="Plano diseñado a escala"><defs><radialGradient id="glc"><stop offset="0" stop-color="#fff0b8"/><stop offset=".55" stop-color="#ffb84d" stop-opacity=".55"/><stop offset="1" stop-color="#ff9a2e" stop-opacity="0"/></radialGradient><pattern id="dsg" width="${SC}" height="${SC}" patternUnits="userSpaceOnUse"><path d="M${SC} 0H0V${SC}" style="fill:none;stroke:var(--ln);stroke-opacity:.2"/></pattern></defs><rect width="${W}" height="${H}" fill="url(#dsg)" style="stroke:var(--ln);stroke-opacity:.4;fill-opacity:1"/>${DR.map(roomSVG).join("")}</svg>`;
@@ -703,10 +703,10 @@ dp.addEventListener("keydown", e => {
   else if (e.key === "Delete" || e.key === "Backspace") { e.preventDefault(); DR.splice(i, 1); selR = -1; renderDS(); }
 });
 $("mods").onclick = e => { const b = e.target.closest("button"); if (b) setModelo(b.dataset.k); };
-$("rooms").addEventListener("input", e => { const t = e.target; if (!t.dataset.k) return; const r = DR[+t.dataset.i]; r[t.dataset.k] = Math.min(12, Math.max(1, parseFloat(t.value) || 1)); clampR(r); $("ar" + t.dataset.i).textContent = f1(r.w * r.d) + " m²"; drawDS(); });
+$("rooms").addEventListener("input", e => { const t = e.target; if (!t.dataset.k) return; const r = DR[+t.dataset.i]; r[t.dataset.k] = Math.min(12, Math.max(.6, parseFloat(t.value) || 1)); clampR(r); $("ar" + t.dataset.i).textContent = f1(r.w * r.d) + " m²"; drawDS(); });
 $("rooms").addEventListener("click", e => { const d = e.target.closest("[data-del]"), r = e.target.closest("[data-rot]"); if (d) { DR.splice(+d.dataset.del, 1); selR = -1; renderDS(); } else if (r) rotR(+r.dataset.rot); });
 $("addSel").innerHTML = TIPOS.map(x => `<option>${x}</option>`).join("");
-$("addBtn").onclick = () => { const n = $("addSel").value, o = {n, w: n === "Baño" ? 2 : n === "Garage" ? 3 : 3.5, d: n === "Baño" ? 2.4 : n === "Garage" ? 5.5 : 3.5, x: 1, y: 1};
+$("addBtn").onclick = () => { const n = $("addSel").value, o = {n, w: n === "Baño" ? 2 : n === "Garage" ? 3 : 3.5, d: n === "Baño" ? 2.4 : n === "Garage" ? 5.5 : n === "Pasillo" ? 1 : 3.5, x: 1, y: 1};
   o.y = DR.length ? Math.max(...DR.map(r => r.y + r.d)) : 1; clampR(o); DR.push(o); selR = DR.length - 1; renderDS(); };
 $("dsPack").onclick = () => { packDR(); renderDS(); };
 $("dsSim").onclick = () => { setM2(Math.max(1, Math.round(dsTot))); irA("costos"); };
